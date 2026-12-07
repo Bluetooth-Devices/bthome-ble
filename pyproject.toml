@@ -36,7 +36,7 @@ myst-parser = {version = ">=5.2.0,<5.3", optional = true}
 bluetooth-sensor-state-data = ">=1.9.2"
 sensor-state-data = ">=2.19.0"
 bluetooth-data-tools = ">=1.29.24"
-cryptography = ">=50.0.2"
+cryptography = ">=51.0.1"
 habluetooth = ">=7.2.0"
 
 [tool.poetry.extras]
