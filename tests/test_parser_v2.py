@@ -20,6 +20,7 @@ from sensor_state_data import (
     Units,
 )
 
+from bthome_ble.bthome_v2_encryption import encrypt_payload
 from bthome_ble.const import ExtendedSensorDeviceClass
 from bthome_ble.parser import BTHomeBluetoothDeviceData, BTHomeVersion, EncryptionScheme
 
@@ -5050,3 +5051,85 @@ def test_bthome_firmware_version_3_overrides_default_sw_version_encrypted() -> N
     # F2 00 01 06 → 6.1.0 should overwrite the encrypted default in place.
     assert device._parse_payload(b"\xf2\x00\x01\x06", 0.0) is True
     assert device._get_device_info(None).sw_version == "6.1.0"
+
+
+def test_bthome_firmware_version_persists_across_packets() -> None:
+    """A packet without F1/F2 must not reset the firmware version.
+
+    Devices typically send the firmware version only in some advertisements.
+    """
+    device = BTHomeBluetoothDeviceData()
+
+    # Temperature + F2 00 01 06 → 6.1.0
+    result = device.update(
+        bytes_to_service_info(
+            b"\x40\x02\xca\x09\xf2\x00\x01\x06",
+            local_name="TEST DEVICE",
+            address="A4:C1:38:8D:18:B2",
+        )
+    )
+    assert result.devices[None].sw_version == "6.1.0"
+
+    # Temperature only
+    result = device.update(
+        bytes_to_service_info(
+            b"\x40\x02\xcb\x09",
+            local_name="TEST DEVICE",
+            address="A4:C1:38:8D:18:B2",
+        )
+    )
+    assert result.devices[None].sw_version == "6.1.0"
+    assert result.entity_values[KEY_TEMPERATURE].native_value == 25.07
+
+    # Temperature + F2 01 01 06 → 6.1.1 (firmware update)
+    result = device.update(
+        bytes_to_service_info(
+            b"\x40\x02\xcc\x09\xf2\x01\x01\x06",
+            local_name="TEST DEVICE",
+            address="A4:C1:38:8D:18:B2",
+        )
+    )
+    assert result.devices[None].sw_version == "6.1.1"
+
+
+def test_bthome_firmware_version_persists_across_packets_encrypted() -> None:
+    """Same as above, for encrypted advertisements."""
+    mac = bytes.fromhex("5448E68F80A5")
+    bindkey = bytes.fromhex("231d39c1d7cc1ab1aee224cd096db932")
+
+    def encrypted_service_info(data: bytes, count: int) -> BluetoothServiceInfoBleak:
+        payload = encrypt_payload(
+            data=data,
+            mac=mac,
+            uuid16=b"\xd2\xfc",
+            sw_version=b"\x41",
+            count_id=count.to_bytes(4, "little"),
+            key=bindkey,
+        )
+        return bytes_to_service_info(
+            payload[2:], local_name="TEST DEVICE", address="54:48:E6:8F:80:A5"
+        )
+
+    device = BTHomeBluetoothDeviceData(bindkey=bindkey)
+
+    # Temperature + F2 00 01 06 → 6.1.0
+    result = device.update(encrypted_service_info(b"\x02\xca\x09\xf2\x00\x01\x06", 1))
+    assert device.bindkey_verified
+    assert result.devices[None].sw_version == "6.1.0"
+
+    # Temperature only
+    result = device.update(encrypted_service_info(b"\x02\xcb\x09", 2))
+    assert result.devices[None].sw_version == "6.1.0"
+    assert result.entity_values[KEY_TEMPERATURE].native_value == 25.07
+
+
+def test_bthome_without_firmware_version_keeps_default_sw_version() -> None:
+    """Devices that never send F1/F2 keep the generic BTHome version."""
+    device = BTHomeBluetoothDeviceData()
+    for data in (b"\x40\x02\xca\x09", b"\x40\x02\xcb\x09"):
+        result = device.update(
+            bytes_to_service_info(
+                data, local_name="TEST DEVICE", address="A4:C1:38:8D:18:B2"
+            )
+        )
+        assert result.devices[None].sw_version == "BTHome BLE v2"
