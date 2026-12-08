@@ -27,7 +27,7 @@ packages = [
 ]
 
 [tool.poetry.dependencies]
-python = "^3.11,<3.15"
+python = "^3.11,<3.16"
 
 # Documentation Dependencies
 Sphinx = {version = ">=5,<10", optional = true}
@@ -37,7 +37,7 @@ bluetooth-sensor-state-data = ">=1.9.2"
 sensor-state-data = ">=2.19.0"
 bluetooth-data-tools = ">=1.29.24"
 cryptography = ">=47.0.0"
-habluetooth = ">=7.1.3"
+habluetooth = ">=7.2.2"
 
 [tool.poetry.extras]
 docs = [
