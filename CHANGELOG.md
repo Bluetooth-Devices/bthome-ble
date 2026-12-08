@@ -1,5 +1,37 @@
 # Changelog
 
+## v3.27.1 (2026-12-08)
+
+### Bug fixes
+
+
+- Relax the cryptography floor back to 47.0.0 ([`b0be067`](https://github.com/Bluetooth-Devices/bthome-ble/commit/b0be06745c65c149dde08f178cb22541c341889f))
+
+
+### Chores
+
+
+- Bump habluetooth from 7.2.0 to 7.2.2 ([`d26e6a8`](https://github.com/Bluetooth-Devices/bthome-ble/commit/d26e6a81de7a87506212d73439e1971dadd2e8e5))
+
+
+- Bump cryptography from 50.0.2 to 51.0.1 ([`58801e5`](https://github.com/Bluetooth-Devices/bthome-ble/commit/58801e514da14460b5946ce049361fb444abb77a))
+
+
+- Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 in the github-actions group ([`8f83f37`](https://github.com/Bluetooth-Devices/bthome-ble/commit/8f83f37eaf8ee3f3f61afee258d55c39624539bc))
+
+
+- Bump astral-sh/setup-uv ([`8f83f37`](https://github.com/Bluetooth-Devices/bthome-ble/commit/8f83f37eaf8ee3f3f61afee258d55c39624539bc))
+
+
+- Pre-commit autoupdate ([`a593d29`](https://github.com/Bluetooth-Devices/bthome-ble/commit/a593d295afba7bb6ef557584ee81653d64c956a4))
+
+
+- Bump habluetooth from 7.1.3 to 7.2.0 ([`4e19044`](https://github.com/Bluetooth-Devices/bthome-ble/commit/4e1904423195ab113de4c1a66410351508c634da))
+
+
+- Remove unused label sync workflow ([`14bdb2e`](https://github.com/Bluetooth-Devices/bthome-ble/commit/14bdb2e164a6ea1a85e84ca3e7a07ef2a0de1ed0))
+
+
 ## v3.27.0 (2026-11-26)
 
 ### Features
