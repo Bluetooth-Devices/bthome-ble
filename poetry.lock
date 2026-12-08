@@ -1887,4 +1887,4 @@ docs = ["Sphinx", "myst-parser", "sphinx-rtd-theme"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11,<3.16"
-content-hash = "524bec2c497b801a4c21a11f3b6b7ebc3c1e6a8f8afa0c3edffa9bebbda6a246"
+content-hash = "823649d55a13d6935fe9d34b93c0c03f3309634d47869fdd9862fc0215032e17"
