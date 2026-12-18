@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from bluetooth_sensor_state_data import SensorUpdate
+from cryptography.hazmat.primitives.ciphers.aead import AESCCM
 from habluetooth import BluetoothServiceInfoBleak
 from sensor_state_data import (
     BinarySensorDescription,
@@ -715,6 +716,97 @@ def test_manual_reset_encryption_counter(caplog):
     assert device.supported(advertisement)
     assert device.bindkey_verified
     assert device.encryption_counter == 1122866
+
+
+STRICT_BINDKEY = bytes.fromhex("231d39c1d7cc1ab1aee224cd096db932")
+
+
+def _encrypted_button_press(counter: int, sent_counter: int | None = None):
+    """Return an encrypted button press, optionally with a forged counter."""
+    address = "54:48:E6:8F:80:A5"
+    adv_info = b"\x45"
+    nonce = (
+        bytes.fromhex(address.replace(":", ""))
+        + b"\xd2\xfc"
+        + adv_info
+        + counter.to_bytes(4, "little")
+    )
+    encrypted = AESCCM(STRICT_BINDKEY, tag_length=4).encrypt(nonce, b"\x3a\x01", None)
+    sent = counter if sent_counter is None else sent_counter
+    return bytes_to_service_info(
+        adv_info + encrypted[:-4] + sent.to_bytes(4, "little") + encrypted[-4:],
+        local_name="TEST DEVICE",
+        address=address,
+    )
+
+
+@pytest.mark.parametrize("counter", [1, 50, 99, 100, 3000, 5000])
+def test_strict_counter_rejects_replay(counter):
+    """Test that only increasing counters are accepted, also below 100."""
+    device = BTHomeBluetoothDeviceData(bindkey=STRICT_BINDKEY, strict_counter=True)
+    assert device.update(_encrypted_button_press(5000)).events
+    assert not device.replay_detected
+
+    assert not device.update(_encrypted_button_press(counter)).events
+    assert device.replay_detected
+    assert device.bindkey_verified
+    assert device.encryption_counter == 5000
+
+    assert device.update(_encrypted_button_press(5001)).events
+    assert not device.replay_detected
+    assert device.encryption_counter == 5001
+
+
+@pytest.mark.parametrize("counter", [50, 3000, 5000])
+def test_strict_counter_restored_after_restart(counter):
+    """Test that a restored counter protects before the bindkey is verified."""
+    device = BTHomeBluetoothDeviceData(bindkey=STRICT_BINDKEY, strict_counter=True)
+    device.encryption_counter = 5000
+
+    assert not device.update(_encrypted_button_press(counter)).events
+    assert device.replay_detected
+    assert not device.bindkey_verified
+    assert device.encryption_counter == 5000
+
+    assert device.update(_encrypted_button_press(5001)).events
+    assert device.bindkey_verified
+
+
+def test_strict_counter_forged_counter():
+    """Test that a forged high counter fails decryption and is not stored."""
+    device = BTHomeBluetoothDeviceData(bindkey=STRICT_BINDKEY, strict_counter=True)
+    assert device.update(_encrypted_button_press(5000)).events
+
+    for _ in range(2):
+        forged = _encrypted_button_press(3000, sent_counter=4294967295)
+        assert not device.update(forged).events
+        assert device.decryption_failed
+        assert not device.replay_detected
+        assert device.encryption_counter == 5000
+
+    # Failed decryptions must not open the door for old advertisements
+    assert not device.update(_encrypted_button_press(50)).events
+    assert device.replay_detected
+    assert device.update(_encrypted_button_press(5001)).events
+
+
+def test_strict_counter_manual_reset():
+    """Test that a device that restarted its counter is accepted after a reset."""
+    device = BTHomeBluetoothDeviceData(bindkey=STRICT_BINDKEY, strict_counter=True)
+    assert device.update(_encrypted_button_press(5000)).events
+    assert not device.update(_encrypted_button_press(1)).events
+
+    device.reset_encryption_counter()
+    assert device.update(_encrypted_button_press(1)).events
+    assert device.encryption_counter == 1
+
+
+def test_counter_not_strict_by_default():
+    """Test that a counter below 100 is still accepted by default."""
+    device = BTHomeBluetoothDeviceData(bindkey=STRICT_BINDKEY)
+    assert device.update(_encrypted_button_press(5000)).events
+    assert device.update(_encrypted_button_press(50)).events
+    assert not device.replay_detected
 
 
 def test_reset_encryption_counter(caplog):
