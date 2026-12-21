@@ -31,7 +31,7 @@ python = "^3.11,<3.16"
 
 # Documentation Dependencies
 Sphinx = {version = ">=5,<10", optional = true}
-sphinx-rtd-theme = {version = ">=1,<4", optional = true}
+sphinx-rtd-theme = {version = ">=3.1.1,<4", optional = true}
 myst-parser = {version = ">=5.2.0,<5.3", optional = true}
 bluetooth-sensor-state-data = ">=1.9.2"
 sensor-state-data = ">=2.19.0"
