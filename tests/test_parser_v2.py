@@ -721,7 +721,9 @@ def test_manual_reset_encryption_counter(caplog):
 STRICT_BINDKEY = bytes.fromhex("231d39c1d7cc1ab1aee224cd096db932")
 
 
-def _encrypted_button_press(counter: int, sent_counter: int | None = None):
+def _encrypted_button_press(
+    counter: int, sent_counter: int | None = None
+) -> BluetoothServiceInfoBleak:
     """Return an encrypted button press, optionally with a forged counter."""
     address = "54:48:E6:8F:80:A5"
     adv_info = b"\x45"
@@ -749,7 +751,7 @@ def test_strict_counter_rejects_replay(counter):
 
     assert not device.update(_encrypted_button_press(counter)).events
     assert device.replay_detected
-    assert device.bindkey_verified
+    assert device.bindkey_verified  # type: ignore[unreachable]  # update() changes flag
     assert device.encryption_counter == 5000
 
     assert device.update(_encrypted_button_press(5001)).events
