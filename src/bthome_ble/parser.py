@@ -395,13 +395,17 @@ class BTHomeBluetoothDeviceData(BluetoothData):
         # If this is True, the device is not sending advertisements in a regular interval
         self.sleepy_device = False
 
-        # Holds the software version of the device.
+        # Holds the BTHome protocol version used by the device.
         self.bthome_version: BTHomeVersion = BTHomeVersion.INVALID
 
         # Optional BTHome device type id (object 0xF0). Manufacturer-specific
         # identifier; consumers can map it to a model string if they know
         # the registry.
         self.device_type_id: int | None = None
+
+        # Firmware version reported by the device (object 0xF1/0xF2). Once
+        # known, it takes precedence over the generic BTHome version string.
+        self.firmware_version: str | None = None
 
         # If this is True, the last update was blocked due to encryption downgrade
         # (received unencrypted data when bindkey is configured)
@@ -466,6 +470,11 @@ class BTHomeBluetoothDeviceData(BluetoothData):
     ) -> None:
         """Sets the bthome_version field and device's software version."""
         self.bthome_version = bthome_data.get_bthome_version()
+        if self.firmware_version is not None:
+            # The firmware version is not required in every advertisement,
+            # keep the last reported one.
+            self.set_device_sw_version(self.firmware_version)
+            return
         # This is a little misleading for the user, since we show the bthome version
         # instead of the firmware version.
         match self.encryption_scheme:
@@ -788,13 +797,15 @@ class BTHomeBluetoothDeviceData(BluetoothData):
                 fw = meas["measurement data"]
                 # Bytes are transmitted least-significant-component first, so
                 # `00 01 02 04` represents firmware version 4.2.1.0.
-                self.set_device_sw_version(f"{fw[3]}.{fw[2]}.{fw[1]}.{fw[0]}")
+                self.firmware_version = f"{fw[3]}.{fw[2]}.{fw[1]}.{fw[0]}"
+                self.set_device_sw_version(self.firmware_version)
                 result = True
                 continue
             if meas["data format"] == "firmware_version_3":
                 fw = meas["measurement data"]
                 # `00 01 06` represents firmware version 6.1.0.
-                self.set_device_sw_version(f"{fw[2]}.{fw[1]}.{fw[0]}")
+                self.firmware_version = f"{fw[2]}.{fw[1]}.{fw[0]}"
+                self.set_device_sw_version(self.firmware_version)
                 result = True
                 continue
 
