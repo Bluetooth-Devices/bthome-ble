@@ -355,9 +355,15 @@ class BTHomeData:
 class BTHomeBluetoothDeviceData(BluetoothData):
     """Data for BTHome Bluetooth devices."""
 
-    def __init__(self, bindkey: bytes | None = None) -> None:
+    def __init__(
+        self, bindkey: bytes | None = None, strict_counter: bool = False
+    ) -> None:
         super().__init__()
         self.set_bindkey(bindkey)
+
+        # If this is True, only accept encryption counters higher than the last one.
+        # Restore encryption_counter after a restart to keep the protection.
+        self.strict_counter = strict_counter
 
         # Data that we know how to parse but don't yet map to the SensorData model.
         self.unhandled: dict[str, Any] = {}
@@ -407,6 +413,10 @@ class BTHomeBluetoothDeviceData(BluetoothData):
         # (received unencrypted data when bindkey is configured)
         self.downgrade_detected = False
 
+        # If this is True, the last update was blocked by the strict counter check.
+        # Devices repeat advertisements, so this is not always a replay attack.
+        self.replay_detected = False
+
     def set_bindkey(self, bindkey: bytes | None) -> None:
         """Set the bindkey."""
         self.bindkey = bindkey
@@ -434,6 +444,7 @@ class BTHomeBluetoothDeviceData(BluetoothData):
     def _start_update(self, service_info: BluetoothServiceInfoBleak) -> None:
         """Update from BLE advertisement data."""
         _LOGGER.debug("Parsing BTHome BLE advertisement data: %s", service_info)
+        self.replay_detected = False
         try:
             bthome_data = BTHomeData(service_info)
         except ValueError:
@@ -896,6 +907,21 @@ class BTHomeBluetoothDeviceData(BluetoothData):
 
     def _check_encryption_counter(self, new_encryption_counter: float) -> None:
         """Raises a ValueError on decreasing encryption counter to avoid replay attacks."""
+        if self.strict_counter:
+            if new_encryption_counter > self.encryption_counter:
+                return
+            self.replay_detected = True
+            # An equal counter is a repeated advertisement, which is expected
+            if new_encryption_counter < self.encryption_counter:
+                _LOGGER.warning(
+                    "%s: The new encryption counter (%i) is lower than the previous "
+                    "value (%i). BLE advertisement will be skipped.",
+                    self.title,
+                    new_encryption_counter,
+                    self.encryption_counter,
+                )
+            raise ValueError
+
         # Filter advertisements with a decreasing encryption counter.
         # Allow cases where the counter has restarted from 0
         # (after reaching the highest number or due to a battery change).
