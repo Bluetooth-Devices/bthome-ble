@@ -1,5 +1,34 @@
 # Changelog
 
+## v3.27.2 (2026-12-26)
+
+### Bug fixes
+
+
+- Keep reported firmware version as sw_version across advertisements ([`aad0488`](https://github.com/Bluetooth-Devices/bthome-ble/commit/aad04882f66d8434ea36d3bcaaf94df4c06ed849))
+
+
+### Chores
+
+
+- Pre-commit autoupdate ([`55c3ada`](https://github.com/Bluetooth-Devices/bthome-ble/commit/55c3ada1983319dc447699cf7757b834c59914a0))
+
+
+- Bump myst-parser from 5.2.0 to 5.2.1 ([`d4375c7`](https://github.com/Bluetooth-Devices/bthome-ble/commit/d4375c7f41b0c712e83df0f2444443f3bc3c6f73))
+
+
+- Bump sphinx-rtd-theme from 3.1.0 to 3.1.1 ([`66e8126`](https://github.com/Bluetooth-Devices/bthome-ble/commit/66e81265e8569d3f200b0f8078c35003a45b7110))
+
+
+- Bump habluetooth from 7.3.0 to 9.0.0 ([`eabd26e`](https://github.com/Bluetooth-Devices/bthome-ble/commit/eabd26e375fddf8752a25e52365b82e013eee79d))
+
+
+- Pre-commit autoupdate ([`6dc1221`](https://github.com/Bluetooth-Devices/bthome-ble/commit/6dc1221b4f9c3c8917a72568de8d3e5e3621cca0))
+
+
+- Bump habluetooth from 7.2.2 to 7.3.0 ([`282da20`](https://github.com/Bluetooth-Devices/bthome-ble/commit/282da20618e72d8f258601b9405edd41526a2ca9))
+
+
 ## v3.27.1 (2026-12-08)
 
 ### Bug fixes
